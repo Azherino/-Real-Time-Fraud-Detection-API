@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fraud Detection API</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap"
+        rel="stylesheet" />
+    <style>
+        :root {
+            --bg: #06060f;
+            --surface: #0d0d1f;
+            --surface2: #13132a;
+            --border: rgba(120, 120, 255, 0.12);
+            --accent: #6c63ff;
+            --accent2: #00d4ff;
+            --danger: #ff4d6d;
+            --warn: #ffaa00;
+            --safe: #00e5a0;
+            --text: #e8e8ff;
+            --muted: #6b6b9a;
+            --font-mono: 'Space Mono', monospace;
+            --font-display: 'Syne', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-display);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── Grid bg ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(108, 99, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(108, 99, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Header ── */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 24px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+            background: rgba(6, 6, 15, 0.8);
+            position: sticky;
+            top: 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 100px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--muted);
+            transition: background 0.3s;
+        }
+
+        .status-dot.online {
+            background: var(--safe);
+            box-shadow: 0 0 8px var(--safe);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.offline {
+            background: var(--danger);
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0.4
+            }
+        }
+
+        /* ── Layout ── */
+        main {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 24px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            transition: border-color 0.3s;
+        }
+
+        .card:hover {
+            border-color: rgba(108, 99, 255, 0.25);
+        }
+
+        .card-title {
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ── Stats Row ── */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px 22px;
+        }
+
+        .stat-label {
+            font-size: 0.68rem;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-family: var(--font-mono);
+            font-size: 1.6rem;
+            font-weight: 700;
+        }
+
+        .stat-value.green {
+            color: var(--safe);
+        }
+
+        .stat-value.red {
+            color: var(--danger);
+        }
+
+        .stat-value.blue {
+            color: var(--accent2);
+        }
+
+        .stat-value.purple {
+            color: var(--accent);
+        }
+
+        /* ── Form ── */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 0.72rem;
+            color: var(--muted);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        input,
+        select {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text);
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--accent);
+        }
+
+        select option {
+            background: var(--surface2);
+        }
+
+        .quick-fill {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .btn-quick {
+            flex: 1;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid;
+            cursor: pointer;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            transition: all 0.2s;
+            background: transparent;
+        }
+
+        .btn-quick.fraud {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+
+        .btn-quick.fraud:hover {
+            background: rgba(255, 77, 109, 0.1);
+        }
+
+        .btn-quick.legit {
+            border-color: var(--safe);
+            color: var(--safe);
+        }
+
+        .btn-quick.legit:hover {
+            background: rgba(0, 229, 160, 0.1);
+        }
+
+        .btn-predict {
+            width: 100%;
+            margin-top: 18px;
+            padding: 14px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            font-family: var(--font-display);
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-predict:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px rgba(108, 99, 255, 0.35);
+        }
+
+        .btn-predict:active {
+            transform: translateY(0);
+        }
+
+        .btn-predict:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ── Result Panel ── */
+        .result-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 280px;
+            gap: 20px;
+        }
+
+        .result-empty {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.85rem;
+            line-height: 1.7;
+        }
+
+        .result-empty .icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+
+        /* Gauge */
+        .gauge-wrap {
+            position: relative;
+            width: 180px;
+            height: 100px;
+        }
+
+        .gauge-wrap svg {
+            overflow: visible;
+        }
+
+        .gauge-label {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: var(--font-mono);
+            font-size: 1.6rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .verdict {
+            text-align: center;
+        }
+
+        .verdict-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 22px;
+            border-radius: 100px;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            font-weight: 700;
+            border: 2px solid;
+            letter-spacing: 0.08em;
+        }
+
+        .verdict-badge.LOW {
+            border-color: var(--safe);
+            color: var(--safe);
+            background: rgba(0, 229, 160, 0.08);
+        }
+
+        .verdict-badge.MEDIUM {
+            border-color: var(--warn);
+            color: var(--warn);
+            background: rgba(255, 170, 0, 0.08);
+        }
+
+        .verdict-badge.HIGH {
+            border-color: var(--danger);
+            color: var(--danger);
+            background: rgba(255, 77, 109, 0.08);
+        }
+
+        .result-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            width: 100%;
+            margin-top: 4px;
+        }
+
+        .meta-item {
+            background: var(--surface2);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+        }
+
+        .meta-item .k {
+            color: var(--muted);
+            font-size: 0.68rem;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        /* ── Batch Upload ── */
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: var(--accent);
+            background: rgba(108, 99, 255, 0.04);
+            color: var(--text);
+        }
+
+        .drop-zone .drop-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        #batch-file {
+            display: none;
+        }
+
+        .batch-results {
+            margin-top: 16px;
+        }
+
+        .batch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: var(--surface2);
+            margin-bottom: 6px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+        }
+
+        .badge {
+            padding: 2px 10px;
+            border-radius: 100px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .badge.fraud {
+            background: rgba(255, 77, 109, 0.15);
+            color: var(--danger);
+        }
+
+        .badge.legit {
+            background: rgba(0, 229, 160, 0.12);
+            color: var(--safe);
+        }
+
+        /* ── API Docs ── */
+        .endpoint {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .endpoint:last-child {
+            border-bottom: none;
+        }
+
+        .method {
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .method.post {
+            background: rgba(108, 99, 255, 0.2);
+            color: var(--accent);
+        }
+
+        .method.get {
+            background: rgba(0, 212, 255, 0.15);
+            color: var(--accent2);
+        }
+
+        .ep-path {
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            color: var(--text);
+        }
+
+        .ep-desc {
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        /* ── Loading ── */
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        .loading::after {
+            content: '';
+            display: block;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            main {
+                grid-template-columns: 1fr;
+                padding: 20px 16px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            header {
+                padding: 16px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">
+            <div class="logo-icon">🛡️</div>
+            <span>FraudShield API</span>
+        </div>
+        <div class="status-pill">
+            <div class="status-dot" id="status-dot"></div>
+            <span id="status-text" style="font-family:var(--font-mono)">checking...</span>
+        </div>
+    </header>
+
+    <main>
+
+        <!-- Stats -->
+        <div class="full-width">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Predictions</div>
+                    <div class="stat-value purple" id="stat-total">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Fraud Detected</div>
+                    <div class="stat-value red" id="stat-fraud">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Avg Latency</div>
+                    <div class="stat-value blue" id="stat-latency">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Model AUC</div>
+                    <div class="stat-value green" id="stat-auc">—</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transaction Form -->
+        <div class="card">
+            <div class="card-title">📝 Transaction Input</div>
+
+            <div class="quick-fill">
+                <button class="btn-quick fraud" onclick="fillSampleFraud()">🔴 Sample Fraud</button>
+                <button class="btn-quick legit" onclick="fillSampleLegit()">🟢 Sample Legit</button>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label>Transaction Type</label>
+                    <select id="type">
+                        <option value="TRANSFER">TRANSFER</option>
+                        <option value="CASH_OUT">CASH_OUT</option>
+                        <option value="CASH_IN">CASH_IN</option>
+                        <option value="PAYMENT">PAYMENT</option>
+                        <option value="DEBIT">DEBIT</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Amount</label>
+                    <input type="number" id="amount" placeholder="0.00" step="0.01" />
+                </div>
+                <div class="form-group">
+                    <label>Step (hour)</label>
+                    <input type="number" id="step" placeholder="1" value="1" />
+                </div>
+                <div class="form-group">
+                    <label>Old Balance (Origin)</label>
+                    <input type="number" id="oldbalanceOrg" placeholder="0.00" step="0.01" />
+                </div>
+                <div class="form-group">
+                    <label>New Balance (Origin)</label>
+                    <input type="number" id="newbalanceOrig" placeholder="0.00" step="0.01" />
+                </div>
+                <div class="form-group">
+                    <label>Old Balance (Dest)</label>
+                    <input type="number" id="oldbalanceDest" placeholder="0.00" step="0.01" />
+                </div>
+                <div class="form-group">
+                    <label>New Balance (Dest)</label>
+                    <input type="number" id="newbalanceDest" placeholder="0.00" step="0.01" />
+                </div>
+                <div class="form-group">
+                    <label>Origin Account (optional)</label>
+                    <input type="text" id="nameOrig" placeholder="C1305486145" />
+                </div>
+                <div class="form-group">
+                    <label>Dest Account (optional)</label>
+                    <input type="text" id="nameDest" placeholder="C553264065" />
+                </div>
+            </div>
+
+            <button class="btn-predict" id="predict-btn" onclick="runPredict()">
+                Analyze Transaction
+            </button>
+        </div>
+
+        <!-- Result Panel -->
+        <div class="card">
+            <div class="card-title">📈 Analysis Result</div>
+            <div class="result-panel" id="result-panel">
+                <div class="result-empty">
+                    <div class="icon">🔍</div>
+                    Fill in a transaction and click<br />
+                    <strong>Analyze Transaction</strong><br />
+                    to see the fraud prediction.
+                </div>
+            </div>
+        </div>
+
+        <!-- Batch Upload -->
+        <div class="card">
+            <div class="card-title">📁 Batch Upload (CSV)</div>
+            <div class="drop-zone" id="drop-zone" onclick="document.getElementById('batch-file').click()"
+                ondragover="event.preventDefault();this.classList.add('dragover')"
+                ondragleave="this.classList.remove('dragover')" ondrop="handleDrop(event)">
+                <div class="drop-icon">📂</div>
+                <strong>Drop CSV here</strong> or click to browse<br />
+                <span style="font-size:0.75rem;margin-top:6px;display:block">Columns: type, amount, oldbalanceOrg,
+                    newbalanceOrig, oldbalanceDest, newbalanceDest</span>
+            </div>
+            <input type="file" id="batch-file" accept=".csv" onchange="handleBatchFile(event)" />
+            <div class="batch-results" id="batch-results"></div>
+        </div>
+
+        <!-- API Docs -->
+        <div class="card">
+            <div class="card-title">📖 API Reference</div>
+            <div class="endpoint">
+                <span class="method post">POST</span>
+                <div>
+                    <div class="ep-path">/api/predict</div>
+                    <div class="ep-desc">Single transaction fraud classification</div>
+                </div>
+            </div>
+            <div class="endpoint">
+                <span class="method post">POST</span>
+                <div>
+                    <div class="ep-path">/api/predict/batch</div>
+                    <div class="ep-desc">Batch prediction (max 100 transactions)</div>
+                </div>
+            </div>
+            <div class="endpoint">
+                <span class="method get">GET</span>
+                <div>
+                    <div class="ep-path">/api/model/info</div>
+                    <div class="ep-desc">Model metadata, AUC, feature names</div>
+                </div>
+            </div>
+            <div class="endpoint">
+                <span class="method get">GET</span>
+                <div>
+                    <div class="ep-path">/api/health</div>
+                    <div class="ep-desc">Health check & model status</div>
+                </div>
+            </div>
+            <div class="endpoint">
+                <span class="method get">GET</span>
+                <div>
+                    <div class="ep-path">/docs</div>
+                    <div class="ep-desc">Interactive Swagger UI</div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const API = '';
+        let sessionTotal = 0, sessionFraud = 0, latencies = [];
+
+        // ── Health Check ──────────────────────────────────────────
+        async function checkHealth() {
+            const dot = document.getElementById('status-dot');
+            const txt = document.getElementById('status-text');
+            try {
+                const r = await fetch(`${API}/api/health`);
+                const d = await r.json();
+                if (d.model_loaded) {
+                    dot.className = 'status-dot online';
+                    txt.textContent = 'API Online';
+                } else {
+                    dot.className = 'status-dot offline';
+                    txt.textContent = 'Model Not Loaded';
+                }
+            } catch {
+                dot.className = 'status-dot offline';
+                txt.textContent = 'Offline';
+            }
+        }
+
+        async function loadModelInfo() {
+            try {
+                const r = await fetch(`${API}/api/model/info`);
+                const d = await r.json();
+                if (d.auc_roc) document.getElementById('stat-auc').textContent = d.auc_roc.toFixed(4);
+            } catch { }
+        }
+
+        function updateStats() {
+            document.getElementById('stat-total').textContent = sessionTotal;
+            document.getElementById('stat-fraud').textContent = sessionFraud;
+            const avg = latencies.length ? (latencies.reduce((a, b) => a + b) / latencies.length).toFixed(1) + 'ms' : '—';
+            document.getElementById('stat-latency').textContent = avg;
+        }
+
+        // ── Gauge ─────────────────────────────────────────────────
+        function buildGauge(prob, riskLevel) {
+            const colors = { LOW: '#00e5a0', MEDIUM: '#ffaa00', HIGH: '#ff4d6d' };
+            const color = colors[riskLevel] || '#6c63ff';
+            const angle = prob * 180;
+            const r = 80, cx = 90, cy = 90;
+            const toXY = (deg) => {
+                const rad = (deg - 180) * Math.PI / 180;
+                return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+            };
+            const [sx, sy] = toXY(0);
+            const [ex, ey] = toXY(angle);
+            const large = angle > 90 ? 1 : 0;
+
+            return `
+      <div class="gauge-wrap">
+        <svg viewBox="0 0 180 100" width="180" height="100">
+          <path d="M10,90 A80,80 0 0,1 170,90" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="12" stroke-linecap="round"/>
+          <path d="M10,90 A80,80 0 ${large},1 ${ex},${ey}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round"
+            style="filter:drop-shadow(0 0 6px ${color})"/>
+          <circle cx="${ex}" cy="${ey}" r="6" fill="${color}"/>
+        </svg>
+        <div class="gauge-label" style="color:${color}">${(prob * 100).toFixed(1)}%</div>
+      </div>`;
+        }
+
+        // ── Predict ───────────────────────────────────────────────
+        async function runPredict() {
+            const btn = document.getElementById('predict-btn');
+            const panel = document.getElementById('result-panel');
+
+            const payload = {
+                type: document.getElementById('type').value,
+                amount: parseFloat(document.getElementById('amount').value) || 0,
+                oldbalanceOrg: parseFloat(document.getElementById('oldbalanceOrg').value) || 0,
+                newbalanceOrig: parseFloat(document.getElementById('newbalanceOrig').value) || 0,
+                oldbalanceDest: parseFloat(document.getElementById('oldbalanceDest').value) || 0,
+                newbalanceDest: parseFloat(document.getElementById('newbalanceDest').value) || 0,
+                step: parseInt(document.getElementById('step').value) || 1,
+            };
+            const nameOrig = document.getElementById('nameOrig').value;
+            const nameDest = document.getElementById('nameDest').value;
+            if (nameOrig) payload.nameOrig = nameOrig;
+            if (nameDest) payload.nameDest = nameDest;
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span>Analyzing...';
+            panel.innerHTML = `<div style="color:var(--muted);font-family:var(--font-mono);font-size:0.82rem">Running inference...</div>`;
+
+            try {
+                const r = await fetch(`${API}/api/predict`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const d = await r.json();
+                if (!r.ok) throw new Error(d.detail || 'API error');
+
+                sessionTotal++;
+                if (d.is_fraud) sessionFraud++;
+                latencies.push(d.processing_time_ms);
+                if (latencies.length > 20) latencies.shift();
+                updateStats();
+
+                const riskEmoji = { LOW: '🟢', MEDIUM: '🟡', HIGH: '🔴' }[d.risk_level];
+
+                panel.innerHTML = `
+        ${buildGauge(d.fraud_probability, d.risk_level)}
+        <div class="verdict">
+          <div class="verdict-badge ${d.risk_level}">
+            ${riskEmoji} ${d.risk_level} RISK — ${d.is_fraud ? 'FRAUD' : 'LEGITIMATE'}
+          </div>
+        </div>
+        <div class="result-meta">
+          <div class="meta-item"><span class="k">Probability</span>${(d.fraud_probability * 100).toFixed(4)}%</div>
+          <div class="meta-item"><span class="k">Latency</span>${d.processing_time_ms.toFixed(2)}ms</div>
+          <div class="meta-item"><span class="k">Transaction ID</span>${d.transaction_id.slice(0, 8)}...</div>
+          <div class="meta-item"><span class="k">Timestamp</span>${new Date(d.timestamp).toLocaleTimeString()}</div>
+        </div>`;
+            } catch (e) {
+                panel.innerHTML = `<div style="color:var(--danger);font-family:var(--font-mono);font-size:0.82rem;text-align:center">
+        ⚠️ Error: ${e.message}<br/><span style="color:var(--muted);font-size:0.72rem">Make sure the API server is running</span></div>`;
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = 'Analyze Transaction';
+        }
+
+        // ── Sample Data ───────────────────────────────────────────
+        function fillSampleFraud() {
+            document.getElementById('type').value = 'TRANSFER';
+            document.getElementById('amount').value = '181.00';
+            document.getElementById('oldbalanceOrg').value = '181.00';
+            document.getElementById('newbalanceOrig').value = '0.00';
+            document.getElementById('oldbalanceDest').value = '0.00';
+            document.getElementById('newbalanceDest').value = '0.00';
+            document.getElementById('nameOrig').value = 'C1305486145';
+            document.getElementById('nameDest').value = 'C553264065';
+            document.getElementById('step').value = '1';
+        }
+        function fillSampleLegit() {
+            document.getElementById('type').value = 'CASH_OUT';
+            document.getElementById('amount').value = '9000.60';
+            document.getElementById('oldbalanceOrg').value = '9000.60';
+            document.getElementById('newbalanceOrig').value = '0.00';
+            document.getElementById('oldbalanceDest').value = '5099119.19';
+            document.getElementById('newbalanceDest').value = '5108119.79';
+            document.getElementById('nameOrig').value = 'C1503448413';
+            document.getElementById('nameDest').value = 'C1365023990';
+            document.getElementById('step').value = '12';
+        }
+
+        // ── Batch Upload ──────────────────────────────────────────
+        function handleDrop(e) {
+            e.preventDefault();
+            document.getElementById('drop-zone').classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) processBatchCSV(file);
+        }
+        function handleBatchFile(e) {
+            const file = e.target.files[0];
+            if (file) processBatchCSV(file);
+        }
+
+        function parseCSV(text) {
+            const lines = text.trim().split('\n');
+            const headers = lines[0].split(',').map(h => h.trim());
+            return lines.slice(1).map(line => {
+                const vals = line.split(',');
+                const obj = {};
+                headers.forEach((h, i) => {
+                    const v = vals[i]?.trim();
+                    obj[h] = isNaN(v) ? v : parseFloat(v);
+                });
+                return obj;
+            });
+        }
+
+        async function processBatchCSV(file) {
+            const text = await file.text();
+            const transactions = parseCSV(text).slice(0, 100);
+            const resultsDiv = document.getElementById('batch-results');
+            resultsDiv.innerHTML = `<div style="color:var(--muted);font-family:var(--font-mono);font-size:0.78rem;padding:10px 0">Processing ${transactions.length} transactions...</div>`;
+
+            try {
+                const r = await fetch(`${API}/api/predict/batch`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ transactions })
+                });
+                const d = await r.json();
+                if (!r.ok) throw new Error(d.detail || 'Batch error');
+
+                const fraudCount = d.fraud_count;
+                resultsDiv.innerHTML = `
+        <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--muted);margin:12px 0 8px">
+          ${d.total} results — <span style="color:var(--danger)">${fraudCount} fraud</span> — ${d.total_processing_time_ms.toFixed(1)}ms
+        </div>
+        ${d.results.slice(0, 15).map((res, i) => `
+          <div class="batch-row">
+            <span>#${i + 1} — ${(res.fraud_probability * 100).toFixed(2)}%</span>
+            <span class="badge ${res.is_fraud ? 'fraud' : 'legit'}">${res.is_fraud ? 'FRAUD' : 'LEGIT'}</span>
+          </div>`).join('')}
+        ${d.total > 15 ? `<div style="text-align:center;color:var(--muted);font-size:0.75rem;padding:8px">...and ${d.total - 15} more</div>` : ''}`;
+            } catch (e) {
+                resultsDiv.innerHTML = `<div style="color:var(--danger);font-size:0.78rem;padding:10px 0">⚠️ ${e.message}</div>`;
+            }
+        }
+
+        // ── Init ──────────────────────────────────────────────────
+        checkHealth();
+        loadModelInfo();
+        setInterval(checkHealth, 30000);
+    </script>
+</body>
+
+</html>

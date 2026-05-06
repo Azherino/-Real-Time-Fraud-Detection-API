@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+ENV/
+
+# Data & Models
+data/raw/*.csv
+data/raw/*.zip
+# models/*.pkl  # Uncomment if you don't want to upload models
+
+# IDEs
+.vscode/
+.idea/
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
